@@ -1,15 +1,19 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'pages/main_navigation_page.dart';
 import 'state/reading_list_state.dart';
 import 'state/theme_state.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => ReadingListState(),
+          create: (_) => ReadingListState()..loadReadingList(),
         ),
         ChangeNotifierProvider(
           create: (_) => ThemeState()..loadTheme(),
@@ -33,17 +37,7 @@ class BukuKampusApp extends StatelessWidget {
           theme: themeState.lightTheme,
           darkTheme: themeState.darkTheme,
           themeMode: themeState.themeMode,
-          home: const Scaffold(
-            body: Center(
-              child: Text(
-                'Selamat Datang di BukuKampus',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
+          home: const MainNavigationPage(),
         );
       },
     );

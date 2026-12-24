@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../models/book.dart';
 import '../models/reading_list_item.dart';
+import '../storage/database_helper.dart';
 
 class ReadingListState extends ChangeNotifier {
+  final DatabaseHelper _database = DatabaseHelper.instance;
+
   final List<ReadingListItem> _items = [];
+
+  bool _isLoading = false;
 
   List<ReadingListItem> get items => List.unmodifiable(_items);
 
-  // Mengambil buku berdasarkan status membaca
+  bool get isLoading => _isLoading;
+
   List<ReadingListItem> get wantToRead {
     return _items
         .where((item) => item.status == ReadingStatus.wantToRead)
@@ -17,9 +23,7 @@ class ReadingListState extends ChangeNotifier {
 
   List<ReadingListItem> get currentlyReading {
     return _items
-        .where(
-          (item) => item.status == ReadingStatus.currentlyReading,
-        )
+        .where((item) => item.status == ReadingStatus.currentlyReading)
         .toList();
   }
 
@@ -29,27 +33,78 @@ class ReadingListState extends ChangeNotifier {
         .toList();
   }
 
-  // Menambahkan buku ke daftar bacaan
-  void addBook(Book book) {
-    final alreadyExists = _items.any(
-      (item) => item.book.id == book.id,
-    );
+  // Mengubah data buku menjadi format SQLite
+  Map<String, dynamic> _bookToMap(ReadingListItem item) {
+    return {
+      'book_id': item.book.id,
+      'title': item.book.title,
+      'author': item.book.author,
+      'year': item.book.year,
+      'cover_url': item.book.coverUrl,
+      'status': item.status.name,
+      'added_at': item.addedAt.toIso8601String(),
+    };
+  }
+
+  // Mengambil daftar bacaan dari SQLite
+  Future<void> loadReadingList() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final data = await _database.getReadingList();
+
+      _items.clear();
+
+      for (final row in data) {
+        final book = Book(
+          id: row['book_id'] as String,
+          title: row['title'] as String,
+          author: row['author'] as String,
+          year: row['year'] as int?,
+          coverUrl: row['cover_url'] as String?,
+        );
+
+        _items.add(
+          ReadingListItem(
+            id: row['id'] as int,
+            book: book,
+            status: ReadingStatus.values.firstWhere(
+              (status) => status.name == row['status'],
+              orElse: () => ReadingStatus.wantToRead,
+            ),
+            addedAt: DateTime.parse(row['added_at'] as String),
+          ),
+        );
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Menambahkan buku
+  Future<void> addBook(Book book) async {
+    final alreadyExists = isBookSaved(book.id);
 
     if (alreadyExists) return;
 
-    _items.add(
-      ReadingListItem(
-        book: book,
-        status: ReadingStatus.wantToRead,
-        addedAt: DateTime.now(),
-      ),
+    final item = ReadingListItem(
+      book: book,
+      status: ReadingStatus.wantToRead,
+      addedAt: DateTime.now(),
     );
 
+    await _database.insertReadingList(_bookToMap(item));
+
+    _items.add(item);
     notifyListeners();
   }
 
-  // Menghapus buku dari daftar bacaan
-  void removeBook(String bookId) {
+  // Menghapus buku
+  Future<void> removeBook(String bookId) async {
+    await _database.deleteReadingList(bookId);
+
     _items.removeWhere(
       (item) => item.book.id == bookId,
     );
@@ -57,11 +112,16 @@ class ReadingListState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Mengubah status membaca buku
-  void updateStatus(
+  // Mengubah status membaca
+  Future<void> updateStatus(
     String bookId,
     ReadingStatus newStatus,
-  ) {
+  ) async {
+    await _database.updateReadingStatus(
+      bookId,
+      newStatus.name,
+    );
+
     final index = _items.indexWhere(
       (item) => item.book.id == bookId,
     );
@@ -75,7 +135,7 @@ class ReadingListState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Memeriksa apakah buku sudah ada di daftar
+  // Memeriksa buku yang sudah disimpan
   bool isBookSaved(String bookId) {
     return _items.any(
       (item) => item.book.id == bookId,

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/material.dart';
 
 import 'package:buku_kampus/main.dart';
 import 'package:buku_kampus/state/theme_state.dart';
