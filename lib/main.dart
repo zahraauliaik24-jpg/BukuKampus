@@ -12,7 +12,7 @@ void main() {
           create: (_) => ReadingListState(),
         ),
         ChangeNotifierProvider(
-          create: (_) => ThemeState(),
+          create: (_) => ThemeState()..loadTheme(),
         ),
       ],
       child: const BukuKampusApp(),
