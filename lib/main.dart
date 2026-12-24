@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
-import 'pages/main_navigation_page.dart';
+import 'pages/login_page.dart';
 import 'state/reading_list_state.dart';
 import 'state/theme_state.dart';
 
@@ -44,7 +44,7 @@ class BukuKampusApp extends StatelessWidget {
           theme: themeState.lightTheme,
           darkTheme: themeState.darkTheme,
           themeMode: themeState.themeMode,
-          home: const MainNavigationPage(),
+          home: const LoginPage(),
         );
       },
     );
