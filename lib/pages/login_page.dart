@@ -1,4 +1,4 @@
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
@@ -27,16 +27,30 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _login() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _login() async {
+  if (!_formKey.currentState!.validate()) return;
 
+  try {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) => const MainNavigationPage(),
-      ),
+      MaterialPageRoute(builder: (_) => const MainNavigationPage()),
+    );
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
+    final pesan = e.code == 'invalid-credential'
+        ? 'Email atau password salah.'
+        : 'Login gagal: ${e.message}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(pesan)),
     );
   }
+}
 
   @override
   Widget build(BuildContext context) {
