@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/book.dart';
 import '../state/reading_list_state.dart';
 import '../services/book_availability_service.dart';
+import '../services/book_service.dart';
 import '../utils/app_colors.dart';
 
 class BookDetailPage extends StatefulWidget {
@@ -24,6 +24,11 @@ class _BookDetailPageState extends State<BookDetailPage> {
   final BookAvailabilityService _availabilityService =
       BookAvailabilityService();
 
+  final BookService _bookService = BookService();
+
+  late Book _book;
+  bool _isLoadingDetail = false;
+
   BookAvailability? _availability;
   bool _isChecking = true;
   bool _isOpening = false;
@@ -32,7 +37,27 @@ class _BookDetailPageState extends State<BookDetailPage> {
   @override
   void initState() {
     super.initState();
+    _book = widget.book;
+    _loadDetail();
     _checkAvailability();
+  }
+
+  Future<void> _loadDetail() async {
+    if (_book.description?.isNotEmpty == true) return;
+
+    setState(() => _isLoadingDetail = true);
+
+    try {
+      final detail = await _bookService.getBookDetail(_book);
+      if (!mounted) return;
+      setState(() => _book = detail);
+    } catch (e) {
+      debugPrint('Gagal memuat deskripsi: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingDetail = false);
+      }
+    }
   }
 
   Future<void> _checkAvailability() async {
@@ -70,7 +95,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
         return;
       }
 
-      await readingState.addBook(widget.book);
+      await readingState.addBook(_book);
 
       if (!mounted) return;
 
@@ -391,9 +416,11 @@ class _BookDetailPageState extends State<BookDetailPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              book.description?.isNotEmpty == true
-                  ? book.description!
-                  : 'Deskripsi buku belum tersedia.',
+              _isLoadingDetail
+                  ? 'Memuat deskripsi...'
+                  : _book.description?.isNotEmpty == true
+                      ? _book.description!
+                      : 'Deskripsi buku belum tersedia.',
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.6,

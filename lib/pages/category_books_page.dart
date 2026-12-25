@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -354,7 +353,11 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                   );
                 }
 
-                final books = snapshot.data ?? [];
+                final books = (snapshot.data ?? [])
+                    .where((book) =>
+                        book.coverUrl != null &&
+                        book.coverUrl!.contains('/b/id/'))
+                    .toList();
 
                 if (books.isEmpty) {
                   return const Center(

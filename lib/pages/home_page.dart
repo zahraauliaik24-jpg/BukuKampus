@@ -1,11 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../models/book.dart';
 import '../services/book_service.dart';
 import '../state/reading_list_state.dart';
 import '../utils/app_colors.dart';
+import 'book_detail_page.dart';
 import 'category_books_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -38,7 +37,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _loadBooks() {
-    _popularBooks = _bookService.searchBooks('popular books');
+    _popularBooks = _bookService.searchBooks('subject:programming');
     _novelBooks = _bookService.searchBooks('fiction novel');
     _technologyBooks =
         _bookService.searchBooks('computer science technology');
@@ -61,6 +60,72 @@ class _HomePageState extends State<HomePage> {
     ]);
   }
 
+  // Buku berstatus "sedang dibaca", maksimal 3
+  Widget _buildContinueReading() {
+    return Consumer<ReadingListState>(
+      builder: (context, state, _) {
+        final items = state.currentlyReading.take(3).toList();
+
+        if (items.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Lanjutkan Membaca',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: widget.onOpenReadingList,
+                  child: const Text('Lihat Semua'),
+                ),
+              ],
+            ),
+            for (final item in items)
+              Card(
+                child: ListTile(
+                  leading: item.book.coverUrl != null
+                      ? Image.network(
+                          item.book.coverUrl!,
+                          width: 40,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.menu_book),
+                        )
+                      : const Icon(Icons.menu_book),
+                  title: Text(
+                    item.book.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    item.book.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BookDetailPage(book: item.book),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 28),
+          ],
+        );
+      },
+    );
+  }
+
   // Membuka katalog berdasarkan kategori
   void _openCategory({
     required String title,
@@ -77,151 +142,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Detail buku
-  void _showBookDetails(Book book) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 45,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade400,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: book.coverUrl != null
-                          ? Image.network(
-                              book.coverUrl!,
-                              height: 190,
-                              width: 135,
-                              fit: BoxFit.cover,
-                              errorBuilder:
-                                  (context, error, stackTrace) =>
-                                      _largeBookPlaceholder(),
-                            )
-                          : _largeBookPlaceholder(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    book.title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    book.author,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tahun terbit: ${book.year?.toString() ?? "Tidak diketahui"}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Consumer<ReadingListState>(
-                      builder: (context, readingState, child) {
-                        final isSaved =
-                            readingState.isBookSaved(book.id);
-
-                        return ElevatedButton.icon(
-                          onPressed: isSaved
-                              ? null
-                              : () async {
-                                  try {
-                                    await context
-                                        .read<ReadingListState>()
-                                        .addBook(book);
-
-                                    if (!sheetContext.mounted) return;
-
-                                    Navigator.pop(sheetContext);
-
-                                    if (!mounted) return;
-
-                                    ScaffoldMessenger.of(context)
-                                        .showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Buku berhasil ditambahkan ke daftar bacaan.',
-                                        ),
-                                      ),
-                                    );
-                                  } catch (error) {
-                                    if (!sheetContext.mounted) return;
-
-                                    ScaffoldMessenger.of(sheetContext)
-                                        .showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Gagal menyimpan buku: $error',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                          icon: Icon(
-                            isSaved
-                                ? Icons.check
-                                : Icons.bookmark_add_outlined,
-                          ),
-                          label: Text(
-                            isSaved
-                                ? 'Sudah Tersimpan'
-                                : 'Simpan ke Daftar Bacaan',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.all(14),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _largeBookPlaceholder() {
+  Widget _largeBookPlaceholder({double height = 190}) {
     return Container(
       width: 135,
-      height: 190,
+      height: height,
       color: AppColors.background,
       child: const Icon(
         Icons.menu_book,
@@ -294,12 +218,13 @@ class _HomePageState extends State<HomePage> {
                 );
               }
 
-              final books = snapshot.data ?? [];
+             final books = (snapshot.data ?? [])
+                .where((book) =>
+                    book.coverUrl != null && book.coverUrl!.contains('/b/id/'))
+                .toList();
 
               if (books.isEmpty) {
-                return const Center(
-                  child: Text('Belum ada buku ditemukan.'),
-                );
+                return const Center(child: Text('Belum ada buku'));
               }
 
               return ListView.separated(
@@ -313,7 +238,12 @@ class _HomePageState extends State<HomePage> {
                   return SizedBox(
                     width: 135,
                     child: InkWell(
-                      onTap: () => _showBookDetails(book),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BookDetailPage(book: book),
+                        ),
+                      ),
                       borderRadius: BorderRadius.circular(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,9 +258,9 @@ class _HomePageState extends State<HomePage> {
                                     fit: BoxFit.cover,
                                     errorBuilder:
                                         (context, error, stackTrace) =>
-                                            _largeBookPlaceholder(),
+                                            _largeBookPlaceholder(height: 165),
                                   )
-                                : _largeBookPlaceholder(),
+                                : _largeBookPlaceholder(height: 165),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -371,19 +301,126 @@ class _HomePageState extends State<HomePage> {
     required String query,
     required IconData icon,
   }) {
+    // Warna latar dan ikon tiap kategori
+    final (background, foreground) = switch (title) {
+      'Teknologi' => (const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
+      'Pendidikan' => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
+      'Novel' => (const Color(0xFFF3E5F5), const Color(0xFF7B1FA2)),
+      _ => (const Color(0xFFFFF3E0), const Color(0xFFE65100)),
+    };
+
     return ActionChip(
-      avatar: Icon(
-        icon,
-        size: 18,
-        color: AppColors.primary,
-      ),
+      avatar: Icon(icon, size: 18, color: foreground),
       label: Text(title),
-      backgroundColor: Theme.of(context).cardColor,
-      side: const BorderSide(color: AppColors.border),
-      onPressed: () {
-        _openCategory(
-          title: title,
-          query: query,
+      labelStyle: TextStyle(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+      backgroundColor: background,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      onPressed: () => _openCategory(title: title, query: query),
+    );
+  }
+
+  // Banner biru berisi sapaan dan pencarian
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.secondary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Selamat Datang! 👋',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Temukan bacaan menarik untuk menemani kegiatan kuliahmu.',
+            style: TextStyle(fontSize: 14, color: Colors.white),
+          ),
+          const SizedBox(height: 18),
+          InkWell(
+            onTap: widget.onOpenSearch,
+            borderRadius: BorderRadius.circular(14),
+            child: IgnorePointer(
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Cari judul atau penulis buku...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Theme.of(context).cardColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Jumlah buku per status
+  Widget _buildReadingSummary() {
+    return Consumer<ReadingListState>(
+      builder: (context, state, _) {
+        Widget item(String label, int total, IconData icon, Color color) {
+          return Expanded(
+            child: Card(
+              child: InkWell(
+                onTap: widget.onOpenReadingList,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      Icon(icon, color: color),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$total',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Row(
+          children: [
+            item('Ingin dibaca', state.wantToRead.length,
+                Icons.bookmark_outline, Colors.orange),
+            item('Sedang dibaca', state.currentlyReading.length,
+                Icons.auto_stories, AppColors.secondary),
+            item('Selesai', state.finished.length,
+                Icons.check_circle_outline, AppColors.success),
+          ],
         );
       },
     );
@@ -423,53 +460,19 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Selamat Datang! 👋',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Temukan bacaan menarik untuk menemani kegiatan kuliahmu.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 22),
+              _buildHeader(),
+              const SizedBox(height: 16),
+              _buildReadingSummary(),
+              const SizedBox(height: 24),
 
-              // Pencarian bebas
-              InkWell(
-                onTap: widget.onOpenSearch,
-                borderRadius: BorderRadius.circular(14),
-                child: IgnorePointer(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Cari judul atau penulis buku...',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: Theme.of(context).cardColor,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.border,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 28),
+              // Lanjutkan Membaca
+              _buildContinueReading(),
 
               // Rekomendasi
               _buildBookSection(
                 title: 'Rekomendasi untukmu',
                 subtitle: 'Pilihan bacaan untuk menemani aktivitasmu.',
-                query: 'popular books',
+                query: 'subject:programming',
                 future: _popularBooks,
               ),
 
@@ -513,16 +516,6 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 28),
 
-              // Buku populer
-              _buildBookSection(
-                title: 'Buku Populer',
-                subtitle: 'Berbagai buku yang bisa kamu temukan.',
-                query: 'popular books',
-                future: _popularBooks,
-              ),
-
-              const SizedBox(height: 28),
-
               // Novel
               _buildBookSection(
                 title: 'Rekomendasi Novel',
@@ -561,73 +554,6 @@ class _HomePageState extends State<HomePage> {
                 future: _scienceBooks,
               ),
 
-              const SizedBox(height: 28),
-
-              // Daftar bacaan
-              const Text(
-                'Aktivitas Membaca',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Material(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
-                  onTap: widget.onOpenReadingList,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.border,
-                      ),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.bookmark_outline,
-                          color: AppColors.primary,
-                          size: 32,
-                        ),
-                        SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Daftar Bacaanmu',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Lihat dan kelola buku yang sudah kamu simpan.',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_forward_ios,
-                          size: 16,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               const SizedBox(height: 20),
             ],
           ),
