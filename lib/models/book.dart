@@ -1,4 +1,3 @@
-
 class Book {
   final String id;
   final String title;
@@ -31,7 +30,42 @@ class Book {
       coverUrl: json['cover_i'] != null
           ? 'https://covers.openlibrary.org/b/id/${json['cover_i']}-M.jpg'
           : null,
+      description: _parseDescription(json['description']),
     );
+  }
+
+  factory Book.fromDetailJson(
+    Book book,
+    Map<String, dynamic> json,
+  ) {
+    return Book(
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      year: book.year,
+      coverUrl: book.coverUrl,
+      description: _parseDescription(
+        json['description'] ?? json['first_sentence'],
+      ),
+    );
+  }
+
+  static String? _parseDescription(dynamic value) {
+    if (value == null) return null;
+
+    if (value is String) {
+      return value;
+    }
+
+    if (value is Map<String, dynamic>) {
+      return value['value']?.toString();
+    }
+
+    if (value is List && value.isNotEmpty) {
+      return value.first.toString();
+    }
+
+    return null;
   }
 
   Map<String, dynamic> toJson() {
