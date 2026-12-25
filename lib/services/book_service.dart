@@ -1,3 +1,5 @@
+
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -9,9 +11,7 @@ class BookService {
       'https://openlibrary.org/search.json';
 
   Future<List<Book>> searchBooks(String query) async {
-    if (query.trim().isEmpty) {
-      return [];
-    }
+    if (query.trim().isEmpty) return [];
 
     final uri = Uri.parse(_baseUrl).replace(
       queryParameters: {
@@ -44,15 +44,16 @@ class BookService {
           'Kode: ${response.statusCode}',
         );
       }
+    } on TimeoutException {
+      throw Exception('Koneksi terlalu lama. Coba lagi.');
     } on http.ClientException {
       throw Exception('Tidak dapat terhubung ke server.');
     } on FormatException {
       throw Exception('Format data dari server tidak valid.');
-    } catch (e) {
-      if (e.toString().contains('TimeoutException')) {
-        throw Exception('Koneksi terlalu lama. Coba lagi.');
-      }
-      rethrow;
     }
+  }
+
+  String getBookPageUrl(Book book) {
+    return 'https://openlibrary.org${book.id}';
   }
 }

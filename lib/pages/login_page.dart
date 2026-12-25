@@ -27,25 +27,26 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
-  if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return;
 
-  try {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      // Tidak perlu Navigator: AuthGate otomatis pindah halaman
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
 
-   
-  } on FirebaseAuthException catch (e) {
-    if (!mounted) return;
-    final pesan = e.code == 'invalid-credential'
-        ? 'Email atau password salah.'
-        : 'Login gagal: ${e.message}';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(pesan)),
-    );
+      final pesan = e.code == 'invalid-credential'
+          ? 'Email atau password salah.'
+          : 'Login gagal: ${e.message}';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(pesan)),
+      );
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +111,14 @@ class _LoginPageState extends State<LoginPage> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.normal,
+                        fontFamily: 'Roboto',
+                        fontFeatures: [],
+                      ),
                       decoration: _inputDecoration(
                         'Masukkan email kamu',
                         Icons.email_outlined,
@@ -141,7 +150,15 @@ class _LoginPageState extends State<LoginPage> {
 
                     TextFormField(
                       controller: _passwordController,
+                      keyboardType: TextInputType.visiblePassword,
                       obscureText: !_isPasswordVisible,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.normal,
+                        fontFamily: 'Roboto',
+                      ),
                       decoration: _inputDecoration(
                         'Masukkan password',
                         Icons.lock_outline,
@@ -149,8 +166,7 @@ class _LoginPageState extends State<LoginPage> {
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
-                              _isPasswordVisible =
-                                  !_isPasswordVisible;
+                              _isPasswordVisible = !_isPasswordVisible;
                             });
                           },
                           icon: Icon(
@@ -207,7 +223,6 @@ class _LoginPageState extends State<LoginPage> {
                             color: AppColors.textSecondary,
                           ),
                         ),
-
                         TextButton(
                           onPressed: () {
                             Navigator.push(

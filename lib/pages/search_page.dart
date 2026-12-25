@@ -8,6 +8,7 @@ import '../models/book.dart';
 import '../services/book_service.dart';
 import '../state/reading_list_state.dart';
 import '../utils/app_colors.dart';
+import 'book_detail_page.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -55,6 +56,7 @@ class _SearchPageState extends State<SearchPage> {
         _isLoading = false;
         _hasSearched = false;
       });
+
       return;
     }
 
@@ -80,42 +82,50 @@ class _SearchPageState extends State<SearchPage> {
         _books = [];
         _isLoading = false;
         _errorMessage = error.toString().replaceFirst(
-          'Exception: ',
-          '',
-        );
+              'Exception: ',
+              '',
+            );
       });
     }
   }
 
   Future<void> _saveBook(Book book) async {
     try {
-      await context.read<ReadingListState>().addBook(book);
+      final readingState = context.read<ReadingListState>();
+
+      if (readingState.isBookSaved(book.id)) {
+        _showMessage('Buku sudah ada di daftar bacaan.');
+        return;
+      }
+
+      await readingState.addBook(book);
 
       if (!mounted) return;
 
-      final isSaved =
-          context.read<ReadingListState>().isBookSaved(book.id);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isSaved
-                ? '"${book.title}" berhasil disimpan.'
-                : '"${book.title}" sudah ada di daftar bacaan.',
-          ),
-          backgroundColor: AppColors.success,
-        ),
-      );
+      _showMessage('"${book.title}" berhasil disimpan.');
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menyimpan buku: $error'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      _showMessage('Gagal menyimpan buku: $error');
     }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _openBookDetail(Book book) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BookDetailPage(book: book),
+      ),
+    );
   }
 
   @override
@@ -140,16 +150,21 @@ class _SearchPageState extends State<SearchPage> {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
                 ),
               ),
+
               const SizedBox(height: 6),
+
               const Text(
                 'Cari buku berdasarkan judul atau nama penulis.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                 ),
               ),
+
               const SizedBox(height: 20),
+
               TextField(
                 controller: _searchController,
                 textInputAction: TextInputAction.search,
@@ -164,7 +179,8 @@ class _SearchPageState extends State<SearchPage> {
                   suffixIcon: IconButton(
                     onPressed: () {
                       _searchController.clear();
-                      _onSearchChanged('');
+                      _debounce?.cancel();
+                      _searchBooks('');
                     },
                     icon: const Icon(Icons.close),
                   ),
@@ -187,6 +203,7 @@ class _SearchPageState extends State<SearchPage> {
             ],
           ),
         ),
+
         Expanded(
           child: _buildSearchContent(),
         ),
@@ -213,12 +230,16 @@ class _SearchPageState extends State<SearchPage> {
                 size: 55,
                 color: Colors.grey,
               ),
+
               const SizedBox(height: 12),
+
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
               ),
+
               const SizedBox(height: 12),
+
               ElevatedButton(
                 onPressed: () {
                   _searchBooks(_searchController.text);
@@ -286,89 +307,106 @@ class _SearchPageState extends State<SearchPage> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(
+          color: AppColors.border,
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: book.coverUrl != null
-                  ? Image.network(
-                      book.coverUrl!,
-                      width: 75,
-                      height: 105,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _bookPlaceholder();
-                      },
-                    )
-                  : _bookPlaceholder(),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    book.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    book.author,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    book.year?.toString() ??
-                        'Tahun tidak diketahui',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Consumer<ReadingListState>(
-                    builder: (context, readingState, child) {
-                      final isSaved =
-                          readingState.isBookSaved(book.id);
-
-                      return Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: isSaved
-                              ? null
-                              : () => _saveBook(book),
-                          icon: Icon(
-                            isSaved
-                                ? Icons.check
-                                : Icons.bookmark_add_outlined,
-                            size: 18,
-                          ),
-                          label: Text(
-                            isSaved ? 'Tersimpan' : 'Simpan Buku',
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openBookDetail(book),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: book.coverUrl != null &&
+                        book.coverUrl!.isNotEmpty
+                    ? Image.network(
+                        book.coverUrl!,
+                        width: 75,
+                        height: 105,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return _bookPlaceholder();
+                        },
+                      )
+                    : _bookPlaceholder(),
               ),
-            ),
-          ],
+
+              const SizedBox(width: 14),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Text(
+                      book.author,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      book.year?.toString() ??
+                          'Tahun tidak diketahui',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Consumer<ReadingListState>(
+                      builder: (context, readingState, child) {
+                        final isSaved =
+                            readingState.isBookSaved(book.id);
+
+                        return Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: isSaved
+                                ? null
+                                : () => _saveBook(book),
+                            icon: Icon(
+                              isSaved
+                                  ? Icons.check
+                                  : Icons.bookmark_add_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              isSaved
+                                  ? 'Tersimpan'
+                                  : 'Simpan Buku',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

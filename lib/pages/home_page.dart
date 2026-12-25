@@ -6,6 +6,7 @@ import '../models/book.dart';
 import '../services/book_service.dart';
 import '../state/reading_list_state.dart';
 import '../utils/app_colors.dart';
+import 'category_books_page.dart';
 
 class HomePage extends StatefulWidget {
   final VoidCallback onOpenSearch;
@@ -60,6 +61,23 @@ class _HomePageState extends State<HomePage> {
     ]);
   }
 
+  // Membuka katalog berdasarkan kategori
+  void _openCategory({
+    required String title,
+    required String query,
+  }) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CategoryBooksPage(
+          title: title,
+          query: query,
+        ),
+      ),
+    );
+  }
+
+  // Detail buku
   void _showBookDetails(Book book) {
     showModalBottomSheet(
       context: context,
@@ -99,8 +117,9 @@ class _HomePageState extends State<HomePage> {
                               height: 190,
                               width: 135,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _largeBookPlaceholder(),
+                              errorBuilder:
+                                  (context, error, stackTrace) =>
+                                      _largeBookPlaceholder(),
                             )
                           : _largeBookPlaceholder(),
                     ),
@@ -212,9 +231,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Bagian daftar buku
   Widget _buildBookSection({
     required String title,
     required String subtitle,
+    required String query,
     required Future<List<Book>> future,
   }) {
     return Column(
@@ -233,7 +254,12 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             TextButton(
-              onPressed: widget.onOpenSearch,
+              onPressed: () {
+                _openCategory(
+                  title: title,
+                  query: query,
+                );
+              },
               child: const Text('Lihat Semua'),
             ),
           ],
@@ -300,8 +326,9 @@ class _HomePageState extends State<HomePage> {
                                     height: 165,
                                     width: 135,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        _largeBookPlaceholder(),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            _largeBookPlaceholder(),
                                   )
                                 : _largeBookPlaceholder(),
                           ),
@@ -338,8 +365,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Tombol kategori
   Widget _buildCategory({
     required String title,
+    required String query,
     required IconData icon,
   }) {
     return ActionChip(
@@ -351,7 +380,12 @@ class _HomePageState extends State<HomePage> {
       label: Text(title),
       backgroundColor: Theme.of(context).cardColor,
       side: const BorderSide(color: AppColors.border),
-      onPressed: widget.onOpenSearch,
+      onPressed: () {
+        _openCategory(
+          title: title,
+          query: query,
+        );
+      },
     );
   }
 
@@ -407,7 +441,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 22),
 
-              // Pencarian
+              // Pencarian bebas
               InkWell(
                 onTap: widget.onOpenSearch,
                 borderRadius: BorderRadius.circular(14),
@@ -435,6 +469,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Rekomendasi untukmu',
                 subtitle: 'Pilihan bacaan untuk menemani aktivitasmu.',
+                query: 'popular books',
                 future: _popularBooks,
               ),
 
@@ -455,18 +490,22 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   _buildCategory(
                     title: 'Teknologi',
+                    query: 'computer science technology',
                     icon: Icons.computer,
                   ),
                   _buildCategory(
                     title: 'Pendidikan',
+                    query: 'education learning',
                     icon: Icons.school,
                   ),
                   _buildCategory(
                     title: 'Novel',
+                    query: 'fiction novel',
                     icon: Icons.auto_stories,
                   ),
                   _buildCategory(
                     title: 'Sains',
+                    query: 'science',
                     icon: Icons.science,
                   ),
                 ],
@@ -478,6 +517,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Buku Populer',
                 subtitle: 'Berbagai buku yang bisa kamu temukan.',
+                query: 'popular books',
                 future: _popularBooks,
               ),
 
@@ -487,6 +527,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Rekomendasi Novel',
                 subtitle: 'Temukan cerita menarik untuk dibaca.',
+                query: 'fiction novel',
                 future: _novelBooks,
               ),
 
@@ -496,6 +537,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Referensi Teknologi',
                 subtitle: 'Buku komputer, pemrograman, dan teknologi.',
+                query: 'computer science technology',
                 future: _technologyBooks,
               ),
 
@@ -505,6 +547,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Buku Pendidikan',
                 subtitle: 'Referensi untuk belajar dan perkuliahan.',
+                query: 'education learning',
                 future: _educationBooks,
               ),
 
@@ -514,6 +557,7 @@ class _HomePageState extends State<HomePage> {
               _buildBookSection(
                 title: 'Buku Sains',
                 subtitle: 'Jelajahi pengetahuan dan ilmu sains.',
+                query: 'science',
                 future: _scienceBooks,
               ),
 
@@ -553,7 +597,8 @@ class _HomePageState extends State<HomePage> {
                         SizedBox(width: 14),
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Daftar Bacaanmu',
