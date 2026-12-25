@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/book.dart';
 import '../services/book_service.dart';
 import '../state/reading_list_state.dart';
+import '../storage/settings_storage.dart';
 import '../utils/app_colors.dart';
 import 'book_detail_page.dart';
 
@@ -23,7 +23,36 @@ class _SearchPageState extends State<SearchPage> {
 
   final BookService _bookService = BookService();
 
+  final SettingsStorage _settingsStorage = SettingsStorage();
+
   Timer? _debounce;
+  String _latestQuery = '';
+  String _lastSearch = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastSearch();
+  }
+
+  Future<void> _loadLastSearch() async {
+    final query = await _settingsStorage.getLastSearch();
+    if (mounted) setState(() => _lastSearch = query);
+  }
+
+  Future<void> _rememberSearch(String query) async {
+    if (query.trim().isEmpty) return;
+    setState(() => _lastSearch = query.trim());
+    await _settingsStorage.saveLastSearch(query.trim());
+  }
+
+  // Dipakai tombol kategori dan pencarian terakhir
+  void _quickSearch(String text) {
+    _debounce?.cancel();
+    _searchController.text = text;
+    _searchBooks(text);
+    _rememberSearch(text);
+  }
 
   List<Book> _books = [];
   bool _isLoading = false;
@@ -47,6 +76,8 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future<void> _searchBooks(String query) async {
+    _latestQuery = query;
+
     if (query.trim().isEmpty) {
       if (!mounted) return;
 
@@ -69,14 +100,14 @@ class _SearchPageState extends State<SearchPage> {
     try {
       final results = await _bookService.searchBooks(query);
 
-      if (!mounted) return;
+      if (!mounted || query != _latestQuery) return;
 
       setState(() {
         _books = results;
         _isLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || query != _latestQuery) return;
 
       setState(() {
         _books = [];
@@ -120,6 +151,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   void _openBookDetail(Book book) {
+    _rememberSearch(_searchController.text);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -138,74 +170,153 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Temukan Buku Favoritmu',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              const Text(
-                'Cari buku berdasarkan judul atau nama penulis.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onChanged: _onSearchChanged,
-                onSubmitted: (value) {
-                  _debounce?.cancel();
-                  _searchBooks(value);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Masukkan judul atau penulis...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      _debounce?.cancel();
-                      _searchBooks('');
-                    },
-                    icon: const Icon(Icons.close),
-                  ),
-                  filled: true,
-                  fillColor: Theme.of(context).cardColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppColors.border,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppColors.border,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: _buildHeader(),
         ),
-
         Expanded(
           child: _buildSearchContent(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.secondary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Temukan Buku Favoritmu 🔍',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Cari buku berdasarkan judul atau nama penulis.',
+            style: TextStyle(color: Colors.white),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: _onSearchChanged,
+            onSubmitted: (value) {
+              _debounce?.cancel();
+              _searchBooks(value);
+              _rememberSearch(value);
+            },
+            decoration: InputDecoration(
+              hintText: 'Masukkan judul atau penulis...',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                tooltip: 'Hapus',
+                onPressed: () {
+                  _searchController.clear();
+                  _debounce?.cancel();
+                  _searchBooks('');
+                },
+                icon: const Icon(Icons.close),
+              ),
+              filled: true,
+              fillColor: Theme.of(context).cardColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategory(
+    String title,
+    String query,
+    IconData icon,
+    Color background,
+    Color foreground,
+  ) {
+    return ActionChip(
+      avatar: Icon(icon, size: 18, color: foreground),
+      label: Text(title),
+      labelStyle: TextStyle(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+      backgroundColor: background,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      onPressed: () => _quickSearch(query),
+    );
+  }
+
+  // Tampilan sebelum mencari
+  Widget _buildStartContent() {
+    const titleStyle = TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.bold,
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      children: [
+        if (_lastSearch.isNotEmpty) ...[
+          const Text('Pencarian Terakhir', style: titleStyle),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history),
+              title: Text(_lastSearch),
+              trailing: IconButton(
+                tooltip: 'Hapus riwayat',
+                icon: const Icon(Icons.close),
+                onPressed: () async {
+                  setState(() => _lastSearch = '');
+                  await _settingsStorage.clearLastSearch();
+                },
+              ),
+              onTap: () => _quickSearch(_lastSearch),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        const Text('Coba Cari', style: titleStyle),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 9,
+          runSpacing: 9,
+          children: [
+            _buildCategory('Teknologi', 'computer science technology',
+                Icons.computer, const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
+            _buildCategory('Pendidikan', 'education learning', Icons.school,
+                const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
+            _buildCategory('Novel', 'fiction novel', Icons.auto_stories,
+                const Color(0xFFF3E5F5), const Color(0xFF7B1FA2)),
+            _buildCategory('Sains', 'science', Icons.science,
+                const Color(0xFFFFF3E0), const Color(0xFFE65100)),
+          ],
+        ),
+        const SizedBox(height: 40),
+        const Icon(Icons.menu_book, size: 65, color: AppColors.secondary),
+        const SizedBox(height: 12),
+        const Text(
+          'Cari buku yang kamu butuhkan.',
+          textAlign: TextAlign.center,
         ),
       ],
     );
@@ -270,25 +381,7 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     if (!_hasSearched) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.search,
-              size: 65,
-              color: Colors.grey,
-            ),
-            SizedBox(height: 12),
-            Text(
-              'Cari buku yang kamu butuhkan.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      );
+      return _buildStartContent();
     }
 
     return ListView.builder(
@@ -303,14 +396,6 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildBookCard(Book book) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: Theme.of(context).cardColor,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(
-          color: AppColors.border,
-        ),
-      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _openBookDetail(book),
