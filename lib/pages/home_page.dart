@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/book.dart';
 import '../services/book_service.dart';
 import '../state/reading_list_state.dart';
@@ -96,7 +97,7 @@ class _HomePageState extends State<HomePage> {
                           item.book.coverUrl!,
                           width: 40,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
+                          errorBuilder: (_, _, _) =>
                               const Icon(Icons.menu_book),
                         )
                       : const Icon(Icons.menu_book),

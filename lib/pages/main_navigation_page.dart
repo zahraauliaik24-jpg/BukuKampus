@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
@@ -6,6 +5,7 @@ import 'home_page.dart';
 import 'search_page.dart';
 import 'reading_list_page.dart';
 import 'profile_page.dart';
+import 'scan_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
   const MainNavigationPage({super.key});
@@ -78,12 +78,9 @@ class _MainNavigationPageState
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Fitur kamera akan dibuat pada tahap berikutnya.',
-                    ),
-                  ),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ScanPage()),
                 );
               },
               icon: const Icon(Icons.camera_alt_outlined),
