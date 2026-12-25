@@ -10,6 +10,7 @@ import 'pages/login_page.dart';
 import 'state/reading_list_state.dart';
 import 'state/theme_state.dart';
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
