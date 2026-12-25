@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "944784562412",
+    "project_id": "bukukampus",
+    "storage_bucket": "bukukampus.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944784562412:android:ba973872dd50fecdc2adc9",
+        "android_client_info": {
+          "package_name": "com.example.buku_kampus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAO7ycYl8LPiwUjJJaOzNlbT9uuB1sIqhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
