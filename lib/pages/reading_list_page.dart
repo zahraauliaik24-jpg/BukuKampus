@@ -5,9 +5,19 @@ import 'package:provider/provider.dart';
 import '../models/reading_list_item.dart';
 import '../state/reading_list_state.dart';
 import '../utils/app_colors.dart';
+import 'book_detail_page.dart';
 
 class ReadingListPage extends StatelessWidget {
   const ReadingListPage({super.key});
+
+  void _openBookDetail(BuildContext context, ReadingListItem item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BookDetailPage(book: item.book),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +171,10 @@ class ReadingListPage extends StatelessWidget {
           Row(
             children: [
               _summaryItem('Ingin Dibaca', state.wantToRead.length),
-              _summaryItem('Sedang Dibaca', state.currentlyReading.length),
+              _summaryItem(
+                'Sedang Dibaca',
+                state.currentlyReading.length,
+              ),
               _summaryItem('Selesai', state.finished.length),
             ],
           ),
@@ -271,48 +284,67 @@ class ReadingListPage extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            ClipRRect(
+            // Sampul buku bisa ditekan untuk membuka detail.
+            InkWell(
               borderRadius: BorderRadius.circular(9),
-              child: item.book.coverUrl != null
-                  ? Image.network(
-                      item.book.coverUrl!,
-                      width: 68,
-                      height: 94,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _placeholder(),
-                    )
-                  : _placeholder(),
+              onTap: () => _openBookDetail(context, item),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: item.book.coverUrl != null
+                    ? Image.network(
+                        item.book.coverUrl!,
+                        width: 68,
+                        height: 94,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _placeholder(),
+                      )
+                    : _placeholder(),
+              ),
             ),
+
             const SizedBox(width: 13),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.book.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    item.book.author,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
+                  // Judul dan penulis juga bisa ditekan.
+                  InkWell(
+                    onTap: () => _openBookDetail(context, item),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.book.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          item.book.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // Dropdown status tetap berfungsi.
                   _buildStatusDropdown(context, item),
                 ],
               ),
             ),
+
             IconButton(
               tooltip: 'Hapus buku',
               visualDensity: VisualDensity.compact,
