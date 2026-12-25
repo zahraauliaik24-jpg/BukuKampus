@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../state/theme_state.dart';
 import '../utils/app_colors.dart';
-import 'login_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -163,18 +162,11 @@ class ProfilePage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Tombol keluar (paling bawah)
+            // Tombol keluar (paling bawah), AuthGate yang pindah halaman
             OutlinedButton.icon(
               icon: const Icon(Icons.logout),
               label: const Text('Keluar'),
-              onPressed: () async {
-                await FirebaseAuth.instance.signOut();
-                if (!context.mounted) return;
-                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginPage()),
-                  (route) => false,
-                );
-              },
+              onPressed: () => FirebaseAuth.instance.signOut(),
             ),
           ],
         );
