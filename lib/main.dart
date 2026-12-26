@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,7 +10,7 @@ import 'firebase_options.dart';
 import 'auth_gate.dart';
 import 'state/reading_list_state.dart';
 import 'state/theme_state.dart';
-
+import 'state/book_note_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => ThemeState()..loadTheme(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => BookNoteState()..loadNotes(),
         ),
       ],
       child: const BukuKampusApp(),

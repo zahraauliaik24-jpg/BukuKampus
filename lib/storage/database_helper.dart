@@ -1,3 +1,4 @@
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -21,8 +22,9 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _createDB,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -50,9 +52,39 @@ class DatabaseHelper {
         added_at TEXT NOT NULL
       )
     ''');
+
+    await _createBookNotesTable(db);
   }
 
-  // Menyimpan buku ke cache
+  // Migrasi database dari versi lama.
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createBookNotesTable(db);
+    }
+  }
+
+  // Membuat tabel catatan buku.
+  Future<void> _createBookNotesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE book_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        book_id TEXT NOT NULL,
+        book_title TEXT NOT NULL,
+        note TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        sync_status TEXT NOT NULL DEFAULT 'pending'
+      )
+    ''');
+  }
+
+  // ==============================
+  // BOOK CACHE
+  // ==============================
+
   Future<void> insertBookCache(Map<String, dynamic> book) async {
     final db = await database;
 
@@ -63,14 +95,16 @@ class DatabaseHelper {
     );
   }
 
-  // Mengambil semua buku dari cache
   Future<List<Map<String, dynamic>>> getCachedBooks() async {
     final db = await database;
 
     return await db.query('books_cache');
   }
 
-  // Menambahkan buku ke daftar bacaan
+  // ==============================
+  // READING LIST
+  // ==============================
+
   Future<void> insertReadingList(Map<String, dynamic> book) async {
     final db = await database;
 
@@ -81,7 +115,6 @@ class DatabaseHelper {
     );
   }
 
-  // Mengambil daftar bacaan
   Future<List<Map<String, dynamic>>> getReadingList() async {
     final db = await database;
 
@@ -91,7 +124,6 @@ class DatabaseHelper {
     );
   }
 
-  // Mengubah status membaca
   Future<void> updateReadingStatus(
     String bookId,
     String status,
@@ -106,7 +138,6 @@ class DatabaseHelper {
     );
   }
 
-  // Menghapus buku dari daftar bacaan
   Future<void> deleteReadingList(String bookId) async {
     final db = await database;
 
@@ -114,6 +145,88 @@ class DatabaseHelper {
       'reading_list',
       where: 'book_id = ?',
       whereArgs: [bookId],
+    );
+  }
+
+  // ==============================
+  // BOOK NOTES / DRAFTS
+  // ==============================
+
+  // Menambahkan catatan buku.
+  Future<int> insertBookNote(Map<String, dynamic> note) async {
+    final db = await database;
+
+    return await db.insert(
+      'book_notes',
+      note,
+    );
+  }
+
+  // Mengambil semua catatan buku.
+  Future<List<Map<String, dynamic>>> getBookNotes() async {
+    final db = await database;
+
+    return await db.query(
+      'book_notes',
+      orderBy: 'created_at DESC',
+    );
+  }
+
+  // Mengambil catatan berdasarkan ID buku.
+  Future<List<Map<String, dynamic>>> getNotesByBook(
+    String bookId,
+  ) async {
+    final db = await database;
+
+    return await db.query(
+      'book_notes',
+      where: 'book_id = ?',
+      whereArgs: [bookId],
+      orderBy: 'created_at DESC',
+    );
+  }
+
+  // Mengubah isi catatan.
+  Future<void> updateBookNote(
+    int id,
+    String note,
+  ) async {
+    final db = await database;
+
+    await db.update(
+      'book_notes',
+      {
+        'note': note,
+        'sync_status': 'pending',
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Mengubah status sinkronisasi.
+  Future<void> updateNoteSyncStatus(
+    int id,
+    String status,
+  ) async {
+    final db = await database;
+
+    await db.update(
+      'book_notes',
+      {'sync_status': status},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Menghapus catatan.
+  Future<void> deleteBookNote(int id) async {
+    final db = await database;
+
+    await db.delete(
+      'book_notes',
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 }

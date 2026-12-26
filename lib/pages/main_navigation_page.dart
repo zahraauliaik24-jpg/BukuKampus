@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
@@ -6,6 +7,7 @@ import 'search_page.dart';
 import 'reading_list_page.dart';
 import 'profile_page.dart';
 import 'scan_page.dart';
+import 'all_book_notes_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
   const MainNavigationPage({super.key});
@@ -15,28 +17,39 @@ class MainNavigationPage extends StatefulWidget {
       _MainNavigationPageState();
 }
 
-class _MainNavigationPageState
-    extends State<MainNavigationPage> {
+class _MainNavigationPageState extends State<MainNavigationPage> {
   int _selectedIndex = 0;
 
   final List<String> _titles = [
-    'BukuKampus',
+    'Buku Kampus',
     'Jelajahi Buku',
     'Scan Buku',
     'Daftar Bacaan',
     'Profil Mahasiswa',
   ];
 
-  void _openSearch() {
+  void _selectPage(int index) {
     setState(() {
-      _selectedIndex = 1;
+      _selectedIndex = index;
     });
   }
 
+  void _openSearch() {
+    _selectPage(1);
+  }
+
   void _openReadingList() {
-    setState(() {
-      _selectedIndex = 3;
-    });
+    _selectPage(3);
+  }
+
+  void _openNotes() {
+    Navigator.pop(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AllBookNotesPage(),
+      ),
+    );
   }
 
   Widget _buildScanPage() {
@@ -80,7 +93,9 @@ class _MainNavigationPageState
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const ScanPage()),
+                  MaterialPageRoute(
+                    builder: (_) => const ScanPage(),
+                  ),
                 );
               },
               icon: const Icon(Icons.camera_alt_outlined),
@@ -109,11 +124,7 @@ class _MainNavigationPageState
 
     return Expanded(
       child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+        onTap: () => _selectPage(index),
         child: SizedBox(
           height: 70,
           child: Column(
@@ -161,11 +172,7 @@ class _MainNavigationPageState
 
     return Expanded(
       child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedIndex = 2;
-          });
-        },
+        onTap: () => _selectPage(2),
         child: SizedBox(
           height: 70,
           child: Column(
@@ -220,6 +227,33 @@ class _MainNavigationPageState
     );
   }
 
+  Widget _buildDrawerItem({
+    required IconData icon,
+    required String title,
+    required int index,
+  }) {
+    final selected = _selectedIndex == index;
+
+    return ListTile(
+      leading: Icon(
+        icon,
+        color: selected ? AppColors.primary : null,
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          color: selected ? AppColors.primary : null,
+        ),
+      ),
+      selected: selected,
+      onTap: () {
+        Navigator.pop(context);
+        _selectPage(index);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
@@ -234,20 +268,111 @@ class _MainNavigationPageState
     ];
 
     return Scaffold(
-      appBar: _selectedIndex == 0
-          ? null
-          : AppBar(
-              title: Text(
-                _titles[_selectedIndex],
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+      appBar: AppBar(
+        title: Text(
+          _titles[_selectedIndex],
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 20,
+                ),
+                color: AppColors.primary,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Image.asset(
+                      'assets/images/logo_buku_kampus.png',
+                      width: 85,
+                      height: 85,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.menu_book,
+                        color: Colors.white,
+                        size: 65,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Buku Kampus',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Text(
+                      'Temukan dan kelola bacaanmu',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(height: 10),
+              _buildDrawerItem(
+                icon: Icons.home_outlined,
+                title: 'Beranda',
+                index: 0,
+              ),
+              _buildDrawerItem(
+                icon: Icons.explore_outlined,
+                title: 'Jelajahi Buku',
+                index: 1,
+              ),
+              _buildDrawerItem(
+                icon: Icons.document_scanner_outlined,
+                title: 'Scan Buku',
+                index: 2,
+              ),
+              _buildDrawerItem(
+                icon: Icons.bookmark_border,
+                title: 'Daftar Bacaan',
+                index: 3,
+              ),
+              ListTile(
+                leading: const Icon(Icons.note_alt_outlined),
+                title: const Text('Catatan Pribadi'),
+                onTap: _openNotes,
+              ),
+              _buildDrawerItem(
+                icon: Icons.person_outline,
+                title: 'Profil Mahasiswa',
+                index: 4,
+              ),
+              const Spacer(),
+              const Divider(),
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Buku Kampus v1.0.0',
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+
       body: IndexedStack(
         index: _selectedIndex,
         children: pages,
       ),
+
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
