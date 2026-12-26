@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,15 +28,13 @@ class ReadingListPage extends StatelessWidget {
           );
         }
 
-        if (readingState.items.isEmpty) {
-          return _buildEmptyState();
-        }
-
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
             _buildSummary(readingState),
             const SizedBox(height: 26),
+
+            if (readingState.items.isEmpty) _buildEmptyState(),
 
             _buildSection(
               context,
@@ -117,12 +114,12 @@ class ReadingListPage extends StatelessWidget {
         gradient: const LinearGradient(
           colors: [
             AppColors.primary,
-            Color(0xFF527DB8),
+            AppColors.secondary,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,13 +269,7 @@ class ReadingListPage extends StatelessWidget {
     ReadingListItem item,
   ) {
     return Card(
-      color: Theme.of(context).cardColor,
-      elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: const BorderSide(color: AppColors.border),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(

@@ -17,38 +17,49 @@ class ProfilePage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const SizedBox(height: 10),
-
-            // Foto dan identitas mahasiswa
-            Center(
+            // Banner berisi foto dan identitas mahasiswa
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.secondary],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                    child: const Icon(
+                  const CircleAvatar(
+                    radius: 44,
+                    backgroundColor: Colors.white,
+                    child: Icon(
                       Icons.person,
-                      size: 55,
+                      size: 50,
                       color: AppColors.primary,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     user?.displayName ?? 'Mahasiswa BukuKampus',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 5),
                   const Text(
                     'Pengguna BukuKampus',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: Colors.white),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 24),
 
             // Informasi akun
             const Text(
@@ -58,12 +69,6 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 12),
 
             Card(
-              elevation: 0,
-              color: Theme.of(context).cardColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
               child: Column(
                 children: [
                   _profileInfo(
@@ -91,12 +96,6 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 12),
 
             Card(
-              elevation: 0,
-              color: Theme.of(context).cardColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
               child: SwitchListTile(
                 secondary: const Icon(
                   Icons.dark_mode_outlined,
@@ -124,12 +123,6 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 12),
 
             Card(
-              elevation: 0,
-              color: Theme.of(context).cardColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
               child: const ListTile(
                 leading: Icon(
                   Icons.menu_book_outlined,
