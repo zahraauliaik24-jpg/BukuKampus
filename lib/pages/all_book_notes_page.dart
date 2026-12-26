@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,8 +11,7 @@ class AllBookNotesPage extends StatefulWidget {
   const AllBookNotesPage({super.key});
 
   @override
-  State<AllBookNotesPage> createState() =>
-      _AllBookNotesPageState();
+  State<AllBookNotesPage> createState() => _AllBookNotesPageState();
 }
 
 class _AllBookNotesPageState extends State<AllBookNotesPage> {
@@ -43,9 +41,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text(
-                              'Proses sinkronisasi selesai.',
-                            ),
+                            content: Text('Proses sinkronisasi selesai.'),
                           ),
                         );
                       },
@@ -53,9 +49,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.sync),
               );
@@ -78,9 +72,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
           final notes = state.notes;
 
           if (state.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (notes.isEmpty) {
@@ -107,9 +99,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                     Text(
                       'Tambahkan catatan pribadi dari buku yang kamu baca.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
@@ -128,6 +118,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
             itemCount: notes.length,
             itemBuilder: (context, index) {
               final note = notes[index];
+              final isSynced = note.syncStatus == 'synced';
 
               return Card(
                 color: Theme.of(context).cardColor,
@@ -161,10 +152,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        note.note,
-                        style: const TextStyle(fontSize: 14),
-                      ),
+                      Text(note.note, style: const TextStyle(fontSize: 14)),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -203,24 +191,20 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                       Row(
                         children: [
                           Icon(
-                            note.syncStatus == 'synced'
+                            isSynced
                                 ? Icons.cloud_done_outlined
                                 : Icons.cloud_upload_outlined,
                             size: 16,
-                            color: note.syncStatus == 'synced'
-                                ? Colors.green
-                                : Colors.orange,
+                            color: isSynced ? Colors.green : Colors.orange,
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            note.syncStatus == 'synced'
+                            isSynced
                                 ? 'Tersinkronisasi'
                                 : 'Menunggu sinkronisasi',
                             style: TextStyle(
                               fontSize: 11,
-                              color: note.syncStatus == 'synced'
-                                  ? Colors.green
-                                  : Colors.orange,
+                              color: isSynced ? Colors.green : Colors.orange,
                             ),
                           ),
                         ],
@@ -238,6 +222,8 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
 
   // Menambahkan catatan langsung dari halaman Catatan Pribadi.
   Future<void> _addNote() async {
+    // Controller tidak di-dispose setelah showDialog, karena dialog
+    // masih memakainya selama animasi menutup.
     final searchController = TextEditingController();
     final noteController = TextEditingController();
 
@@ -268,8 +254,10 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
               });
 
               try {
-                final results =
-                    await _bookService.searchBooks(query);
+                final results = await _bookService.searchBooks(query);
+
+                // Dialog bisa saja sudah ditutup saat hasil datang.
+                if (!context.mounted) return;
 
                 setDialogState(() {
                   searchResults = results;
@@ -280,6 +268,8 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                   }
                 });
               } catch (e) {
+                if (!context.mounted) return;
+
                 setDialogState(() {
                   isSearching = false;
                   searchError = e.toString();
@@ -298,12 +288,9 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                     children: [
                       const Text(
                         'Cari Buku',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),
-
                       TextField(
                         controller: searchController,
                         textInputAction: TextInputAction.search,
@@ -312,15 +299,12 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                           hintText: 'Masukkan judul buku...',
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
-                            onPressed:
-                                isSearching ? null : searchBooks,
+                            onPressed: isSearching ? null : searchBooks,
                             icon: const Icon(Icons.search),
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 12),
-
                       if (isSearching)
                         const Center(
                           child: Padding(
@@ -328,7 +312,6 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                             child: CircularProgressIndicator(),
                           ),
                         ),
-
                       if (searchError != null)
                         Text(
                           searchError!,
@@ -337,84 +320,64 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
                             fontSize: 13,
                           ),
                         ),
-
                       if (searchResults.isNotEmpty)
                         const Text(
                           'Pilih buku:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
-
                       if (searchResults.isNotEmpty)
                         SizedBox(
                           height: 180,
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            itemCount: searchResults.length,
-                            itemBuilder: (context, index) {
-                              final book = searchResults[index];
-
-                              return ListTile(
-                                dense: true,
-                                selected: selectedBook?.id == book.id,
-                                leading: const Icon(
-                                  Icons.menu_book,
-                                  color: AppColors.primary,
-                                ),
-                                title: Text(
-                                  book.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  book.author,
-                                  maxLines: 1,
-                                ),
-                                onTap: () {
-                                  setDialogState(() {
-                                    selectedBook = book;
-                                  });
-                                },
-                              );
-                            },
+                          width: double.maxFinite,
+                          child: SingleChildScrollView(
+                            child: Column(
+                              children: searchResults.map((book) {
+                                return ListTile(
+                                  dense: true,
+                                  selected: selectedBook?.id == book.id,
+                                  leading: const Icon(
+                                    Icons.menu_book,
+                                    color: AppColors.primary,
+                                  ),
+                                  title: Text(
+                                    book.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(book.author, maxLines: 1),
+                                  onTap: () {
+                                    setDialogState(() {
+                                      selectedBook = book;
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
-
                       const SizedBox(height: 16),
-
                       const Text(
                         'Buku Terpilih',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-
                       const SizedBox(height: 6),
-
                       Text(
-                        selectedBook?.title ??
-                            'Belum ada buku yang dipilih.',
+                        selectedBook?.title ?? 'Belum ada buku yang dipilih.',
                         style: TextStyle(
                           color: selectedBook == null
                               ? Colors.grey
                               : AppColors.primary,
                         ),
                       ),
-
                       const SizedBox(height: 16),
-
                       const Text(
                         'Isi Catatan',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-
                       const SizedBox(height: 8),
-
                       TextField(
                         controller: noteController,
+                        onChanged: (_) => setDialogState(() {}),
                         maxLines: 5,
                         minLines: 3,
                         decoration: const InputDecoration(
@@ -428,9 +391,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
+                  onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Batal'),
                 ),
                 ElevatedButton(
@@ -458,23 +419,17 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
 
                             if (!mounted) return;
 
-                            ScaffoldMessenger.of(this.context)
-                                .showSnackBar(
+                            ScaffoldMessenger.of(this.context).showSnackBar(
                               const SnackBar(
-                                content: Text(
-                                  'Catatan berhasil disimpan.',
-                                ),
+                                content: Text('Catatan berhasil disimpan.'),
                               ),
                             );
                           } catch (e) {
                             if (!dialogContext.mounted) return;
 
-                            ScaffoldMessenger.of(dialogContext)
-                                .showSnackBar(
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  'Gagal menyimpan catatan: $e',
-                                ),
+                                content: Text('Gagal menyimpan catatan: $e'),
                               ),
                             );
                           }
@@ -487,9 +442,6 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
         );
       },
     );
-
-    searchController.dispose();
-    noteController.dispose();
   }
 
   // Mengedit catatan.
@@ -521,10 +473,7 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
 
                 if (text.isEmpty || note.id == null) return;
 
-                await noteState.updateNote(
-                  note.id!,
-                  text,
-                );
+                await noteState.updateNote(note.id!, text);
 
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
@@ -536,8 +485,6 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
         );
       },
     );
-
-    controller.dispose();
   }
 
   // Menghapus catatan.
@@ -554,15 +501,11 @@ class _AllBookNotesPageState extends State<AllBookNotesPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Batal'),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text(
                 'Hapus',
                 style: TextStyle(color: Colors.red),
