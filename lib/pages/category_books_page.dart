@@ -17,15 +17,12 @@ class CategoryBooksPage extends StatefulWidget {
   });
 
   @override
-  State<CategoryBooksPage> createState() =>
-      _CategoryBooksPageState();
+  State<CategoryBooksPage> createState() => _CategoryBooksPageState();
 }
 
 class _CategoryBooksPageState extends State<CategoryBooksPage> {
   final BookService _bookService = BookService();
-
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   late Future<List<Book>> _booksFuture;
 
@@ -74,13 +71,11 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(22),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -92,8 +87,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                           book.coverUrl!,
                           height: 190,
                           fit: BoxFit.contain,
-                          errorBuilder:
-                              (context, error, stackTrace) {
+                          errorBuilder: (context, error, stackTrace) {
                             return _placeholder(height: 190);
                           },
                         )
@@ -110,21 +104,16 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                 const SizedBox(height: 8),
                 Text(
                   book.author,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Tahun terbit: ${book.year ?? "Tidak diketahui"}',
-                ),
+                Text('Tahun terbit: ${book.year ?? "Tidak diketahui"}'),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: Consumer<ReadingListState>(
                     builder: (context, state, child) {
-                      final isSaved =
-                          state.isBookSaved(book.id);
+                      final isSaved = state.isBookSaved(book.id);
 
                       return ElevatedButton.icon(
                         onPressed: isSaved
@@ -137,9 +126,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                                 }
                               },
                         icon: Icon(
-                          isSaved
-                              ? Icons.check
-                              : Icons.bookmark_add_outlined,
+                          isSaved ? Icons.check : Icons.bookmark_add_outlined,
                         ),
                         label: Text(
                           isSaved
@@ -158,7 +145,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
     );
   }
 
-  Widget _placeholder({double height = 145}) {
+  Widget _placeholder({double? height}) {
     return Container(
       height: height,
       width: double.infinity,
@@ -171,7 +158,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
     );
   }
 
-  // Kartu buku dengan ukuran cover yang lebih kecil.
+  // Kartu buku, tinggi cover menyesuaikan sisa ruang.
   Widget _buildBookCard(Book book) {
     return InkWell(
       onTap: () => _showBookDetails(book),
@@ -181,32 +168,29 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
         color: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(
-            color: AppColors.border,
-          ),
+          side: const BorderSide(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 145,
-              width: double.infinity,
+            // Expanded: cover mengecil kalau judulnya 2 baris.
+            Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: book.coverUrl != null
-                    ? Image.network(
-                        book.coverUrl!,
-                        fit: BoxFit.contain,
-                        errorBuilder:
-                            (context, error, stackTrace) {
-                          return _placeholder(height: 145);
-                        },
-                      )
-                    : _placeholder(height: 145),
+                child: SizedBox.expand(
+                  child: book.coverUrl != null
+                      ? Image.network(
+                          book.coverUrl!,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return _placeholder();
+                          },
+                        )
+                      : _placeholder(),
+                ),
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 5, 10, 3),
               child: Text(
@@ -219,11 +203,8 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                 ),
               ),
             ),
-
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(
                 book.author,
                 maxLines: 1,
@@ -234,33 +215,23 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                 ),
               ),
             ),
-
-            const Spacer(),
-
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
               child: Consumer<ReadingListState>(
                 builder: (context, state, child) {
-                  final isSaved =
-                      state.isBookSaved(book.id);
+                  final isSaved = state.isBookSaved(book.id);
 
                   return SizedBox(
                     width: double.infinity,
                     child: TextButton.icon(
-                      onPressed: isSaved
-                          ? null
-                          : () => _saveBook(book),
+                      onPressed: isSaved ? null : () => _saveBook(book),
                       icon: Icon(
-                        isSaved
-                            ? Icons.check
-                            : Icons.bookmark_add_outlined,
+                        isSaved ? Icons.check : Icons.bookmark_add_outlined,
                         size: 15,
                       ),
                       label: Text(
                         isSaved ? 'Tersimpan' : 'Simpan',
-                        style: const TextStyle(
-                          fontSize: 11,
-                        ),
+                        style: const TextStyle(fontSize: 11),
                       ),
                     ),
                   );
@@ -285,9 +256,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
       appBar: AppBar(
         title: Text(
           widget.title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: Column(
@@ -297,9 +266,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
             child: TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
-              onSubmitted: (value) {
-                _loadBooks(keyword: value);
-              },
+              onSubmitted: (value) => _loadBooks(keyword: value),
               decoration: InputDecoration(
                 hintText: 'Cari dalam ${widget.title}...',
                 prefixIcon: const Icon(Icons.search),
@@ -318,16 +285,12 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
               ),
             ),
           ),
-
           Expanded(
             child: FutureBuilder<List<Book>>(
               future: _booksFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 if (snapshot.hasError) {
@@ -341,9 +304,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
                           color: Colors.grey,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Gagal memuat daftar buku.',
-                        ),
+                        const Text('Gagal memuat daftar buku.'),
                         TextButton(
                           onPressed: () => _loadBooks(),
                           child: const Text('Coba Lagi'),
@@ -361,9 +322,7 @@ class _CategoryBooksPageState extends State<CategoryBooksPage> {
 
                 if (books.isEmpty) {
                   return const Center(
-                    child: Text(
-                      'Belum ada buku ditemukan.',
-                    ),
+                    child: Text('Belum ada buku ditemukan.'),
                   );
                 }
 
