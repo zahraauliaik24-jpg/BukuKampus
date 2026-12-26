@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -40,9 +39,7 @@ class _BookNotesPageState extends State<BookNotesPage> {
           final notes = noteState.getNotesByBook(widget.book.id);
 
           if (noteState.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (notes.isEmpty) {
@@ -69,9 +66,7 @@ class _BookNotesPageState extends State<BookNotesPage> {
                     Text(
                       'Tambahkan catatan penting dari buku ini.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
                   ],
                 ),
@@ -97,10 +92,7 @@ class _BookNotesPageState extends State<BookNotesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        note.note,
-                        style: const TextStyle(fontSize: 14),
-                      ),
+                      Text(note.note, style: const TextStyle(fontSize: 14)),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -148,19 +140,17 @@ class _BookNotesPageState extends State<BookNotesPage> {
   }
 
   Future<void> _showNoteDialog({BookNote? note}) async {
-    final controller = TextEditingController(
-      text: note?.note ?? '',
-    );
-
+    // Controller sengaja tidak di-dispose setelah showDialog,
+    // karena TextField masih memakainya saat dialog menutup.
+    final controller = TextEditingController(text: note?.note ?? '');
+    final noteState = context.read<BookNoteState>();
     final isEditing = note != null;
 
     await showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(
-            isEditing ? 'Edit Catatan' : 'Tambah Catatan',
-          ),
+          title: Text(isEditing ? 'Edit Catatan' : 'Tambah Catatan'),
           content: TextField(
             controller: controller,
             maxLines: 5,
@@ -185,13 +175,11 @@ class _BookNotesPageState extends State<BookNotesPage> {
 
                 if (text.isEmpty) return;
 
-                final state = context.read<BookNoteState>();
-
                 if (isEditing) {
                   if (note.id == null) return;
-                  await state.updateNote(note.id!, text);
+                  await noteState.updateNote(note.id!, text);
                 } else {
-                  await state.addNote(
+                  await noteState.addNote(
                     bookId: widget.book.id,
                     bookTitle: widget.book.title,
                     note: text,
@@ -208,8 +196,6 @@ class _BookNotesPageState extends State<BookNotesPage> {
         );
       },
     );
-
-    controller.dispose();
   }
 
   Future<void> _deleteNote(BookNote note) async {
@@ -221,9 +207,7 @@ class _BookNotesPageState extends State<BookNotesPage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Hapus Catatan?'),
-          content: const Text(
-            'Catatan ini akan dihapus secara permanen.',
-          ),
+          content: const Text('Catatan ini akan dihapus secara permanen.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
