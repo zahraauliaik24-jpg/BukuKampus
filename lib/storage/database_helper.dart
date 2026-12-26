@@ -172,6 +172,18 @@ class DatabaseHelper {
     );
   }
 
+  // Mengambil catatan yang belum tersinkronisasi.
+  Future<List<Map<String, dynamic>>> getPendingBookNotes() async {
+    final db = await database;
+
+    return await db.query(
+      'book_notes',
+      where: 'sync_status = ?',
+      whereArgs: ['pending'],
+      orderBy: 'created_at ASC',
+    );
+  }
+
   // Mengambil catatan berdasarkan ID buku.
   Future<List<Map<String, dynamic>>> getNotesByBook(
     String bookId,
