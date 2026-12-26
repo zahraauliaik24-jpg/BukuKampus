@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +8,7 @@ import '../state/reading_list_state.dart';
 import '../services/book_availability_service.dart';
 import '../services/book_service.dart';
 import '../utils/app_colors.dart';
+import 'book_notes_page.dart';
 
 class BookDetailPage extends StatefulWidget {
   final Book book;
@@ -343,7 +345,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final book = widget.book;
+    final book = _book;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -418,8 +420,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
             Text(
               _isLoadingDetail
                   ? 'Memuat deskripsi...'
-                  : _book.description?.isNotEmpty == true
-                      ? _book.description!
+                  : book.description?.isNotEmpty == true
+                      ? book.description!
                       : 'Deskripsi buku belum tersedia.',
               style: const TextStyle(
                 fontSize: 14,
@@ -432,6 +434,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
             _availabilityCard(),
 
             const SizedBox(height: 20),
+
+            // Tombol simpan ke daftar bacaan
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -448,6 +452,36 @@ class _BookDetailPageState extends State<BookDetailPage> {
                 ),
               ),
             ),
+
+            const SizedBox(height: 12),
+
+            // Tombol catatan pribadi
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BookNotesPage(book: _book),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.note_alt_outlined),
+                label: const Text('Catatan Pribadi'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(
+                    color: AppColors.primary,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+
             const SizedBox(height: 20),
           ],
         ),
